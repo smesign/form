@@ -1,0 +1,748 @@
+import { useMemo, useState } from "react";
+import jsPDF from "jspdf";
+
+export default function SignsPrintingInquiryPage() {
+  const [projectType, setProjectType] = useState<"printing" | "signs">("printing");
+  const [deliveryMethod, setDeliveryMethod] = useState<"collection" | "delivery" | "installation">("collection");
+  const [deliveryType, setDeliveryType] = useState<"self" | "courier">("self");
+  const [quantity, setQuantity] = useState(100);
+
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [selectedFinishes, setSelectedFinishes] = useState<string[]>([]);
+
+  const [signImages, setSignImages] = useState<File[]>([]);
+  const [printFiles, setPrintFiles] = useState<File[]>([]);
+
+  const [signType, setSignType] = useState("");
+  const [signRalColour, setSignRalColour] = useState("");
+  const [isIlluminated, setIsIlluminated] = useState(false);
+  const [signFaceColour, setSignFaceColour] = useState("");
+  const [signMaterial, setSignMaterial] = useState("");
+
+  const [threeDLetterType, setThreeDLetterType] = useState("");
+  const [lightingType, setLightingType] = useState("");
+  const [returnHeight, setReturnHeight] = useState("");
+  const [returnColour, setReturnColour] = useState("");
+  const [rimType, setRimType] = useState("");
+  const [coilReturn, setCoilReturn] = useState("");
+  const [coilFinish, setCoilFinish] = useState("");
+  const [coilColour, setCoilColour] = useState("");
+  const [acrylicFaceType, setAcrylicFaceType] = useState("");
+  const [acrylicFaceColour, setAcrylicFaceColour] = useState("");
+  const [ledColour, setLedColour] = useState("");
+  const [neonStyle, setNeonStyle] = useState("");
+  const [neonColour, setNeonColour] = useState("");
+  const [neonMounting, setNeonMounting] = useState("");
+  const [blackFoamex, setBlackFoamex] = useState(false);
+
+  const [signCustomerType, setSignCustomerType] = useState("direct");
+  const [printCustomerType, setPrintCustomerType] = useState("direct");
+
+  const [installationPrice, setInstallationPrice] = useState(85);
+  const [designHelp, setDesignHelp] = useState(false);
+
+  const [customerName, setCustomerName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+
+  const printServices = [
+    "Business Cards",
+    "Flyers & Leaflets",
+    "Posters",
+    "Stickers & Labels",
+    "Clothing Print",
+    "Canvas Prints",
+  ];
+
+  const signServices = [
+    "Banners",
+    "Shop Signs",
+    "Vehicle Graphics",
+    "Window Graphics",
+    "Exhibition Displays",
+    "Outdoor Signage",
+  ];
+
+  const printFinishes = ["Matte Finish", "Gloss Finish", "Lamination"];
+  const signFinishes = ["Cut to Shape", "Eyelets", "Hemming", "Lamination"];
+
+  const signTypePrices: Record<string, number> = {
+    "Aluminum Box Sign": 120,
+    "Pan Sign": 140,
+    "3D Letters Only": 180,
+    "3D Letters with Pan": 240,
+    "Neon Sign": 160,
+  };
+
+  const materialPrices: Record<string, number> = {
+    "Foamex": 20,
+    "Dibond": 35,
+    "Acrylic": 45,
+    "Aluminium": 50,
+    "PVC": 18,
+  };
+
+  const threeDLetterTypePrices: Record<string, number> = {
+    "3D Letters with Light": 120,
+    "3D Letters without Light": 80,
+    "Flat Cut Letters": 55,
+    "3D Built-up Letters": 140,
+  };
+
+  const servicePrices: Record<string, number> = {
+    "Business Cards": 25,
+    "Flyers & Leaflets": 40,
+    Posters: 35,
+    "Stickers & Labels": 45,
+    "Clothing Print": 60,
+    "Canvas Prints": 70,
+    Banners: 80,
+    "Shop Signs": 150,
+    "Vehicle Graphics": 220,
+    "Window Graphics": 140,
+    "Exhibition Displays": 180,
+    "Outdoor Signage": 200,
+  };
+
+  const finishPrices: Record<string, number> = {
+    "Matte Finish": 10,
+    "Gloss Finish": 10,
+    Lamination: 15,
+    "Cut to Shape": 20,
+    Eyelets: 12,
+    Hemming: 18,
+  };
+
+  const activeServices = useMemo(
+    () => (projectType === "printing" ? printServices : signServices),
+    [projectType]
+  );
+
+  const activeFinishes = useMemo(
+    () => (projectType === "printing" ? printFinishes : signFinishes),
+    [projectType]
+  );
+
+  const activeCustomerType =
+    projectType === "printing" ? printCustomerType : signCustomerType;
+
+  const tradeDiscountRate = activeCustomerType === "trade" ? 0.15 : 0;
+  const designCharge = projectType === "printing" && designHelp ? 30 : 0;
+  const deliveryCharge = deliveryMethod === "delivery" ? 15 : 0;
+  const installationCharge =
+    projectType === "signs" && deliveryMethod === "installation"
+      ? Math.max(Number(installationPrice) || 0, 0)
+      : 0;
+  const signTypeCharge =
+    projectType === "signs" && signType ? signTypePrices[signType] || 0 : 0;
+  const illuminationCharge =
+    projectType === "signs" && isIlluminated ? 95 : 0;
+  const threeDLetterCharge =
+    projectType === "signs" &&
+    (signType === "3D Letters Only" || signType === "3D Letters with Pan")
+      ? threeDLetterTypePrices[threeDLetterType] || 0
+      : 0;
+
+  const materialCharge =
+    projectType === "signs" && signMaterial
+      ? materialPrices[signMaterial] || 0
+      : 0;
+
+  const foamexCharge = blackFoamex ? 15 : 0;
+
+  const toggleSelection = (
+    item: string,
+    selected: string[],
+    setSelected: React.Dispatch<React.SetStateAction<string[]>>
+  ) => {
+    setSelected(
+      selected.includes(item)
+        ? selected.filter((value) => value !== item)
+        : [...selected, item]
+    );
+  };
+
+  const serviceTotal = useMemo(
+    () => selectedServices.reduce((sum, s) => sum + (servicePrices[s] || 0), 0),
+    [selectedServices]
+  );
+
+  const finishTotal = useMemo(
+    () => selectedFinishes.reduce((sum, f) => sum + (finishPrices[f] || 0), 0),
+    [selectedFinishes]
+  );
+
+  const quantityMultiplier = Math.max(Number(quantity) || 0, 1) / 100;
+  const subtotal = Math.round(
+    (serviceTotal + finishTotal + signTypeCharge + illuminationCharge + threeDLetterCharge + materialCharge + foamexCharge) *
+      quantityMultiplier
+  );
+  const tradeDiscount = Math.round(subtotal * tradeDiscountRate);
+  const estimatedPrice = Math.max(
+    subtotal - tradeDiscount + deliveryCharge + installationCharge + designCharge,
+    0
+  );
+
+  const handleSignImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSignImages(Array.from(e.target.files || []));
+  };
+
+  const handlePrintUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setPrintFiles(Array.from(e.target.files || []));
+  };
+
+  const resetSignOptions = () => {
+    setSignType("");
+    setSignRalColour("");
+    setIsIlluminated(false);
+    setSignFaceColour("");
+    setSignMaterial("");
+    setThreeDLetterType("");
+    setLightingType("");
+    setReturnHeight("");
+    setReturnColour("");
+    setRimType("");
+    setCoilReturn("");
+    setCoilFinish("");
+    setCoilColour("");
+    setAcrylicFaceType("");
+    setAcrylicFaceColour("");
+    setLedColour("");
+    setNeonStyle("");
+    setNeonColour("");
+    setNeonMounting("");
+    setBlackFoamex(false);
+    setInstallationPrice(85);
+    setSignImages([]);
+  };
+
+  const handleProjectTypeChange = (type: "printing" | "signs") => {
+    setProjectType(type);
+    setSelectedServices([]);
+    setSelectedFinishes([]);
+    setDeliveryMethod("collection");
+    setDeliveryType("self");
+    setDesignHelp(false);
+    setPrintFiles([]);
+    resetSignOptions();
+  };
+
+  const generatePdfQuote = () => {
+    const doc = new jsPDF();
+    const today = new Date().toLocaleDateString();
+    let y = 20;
+
+    const addLine = (label: string, value = "") => {
+      doc.setFont("helvetica", "bold");
+      doc.text(`${label}:`, 14, y);
+      doc.setFont("helvetica", "normal");
+      doc.text(String(value || "-"), 70, y);
+      y += 8;
+    };
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("Quote", 14, y);
+    y += 10;
+
+    doc.setFontSize(11);
+    addLine("Date", today);
+    addLine("Customer", customerName);
+    addLine("Company", companyName);
+    addLine("Email", email);
+    addLine("Phone", phone);
+    addLine("Project Type", projectType);
+    addLine("Customer Type", activeCustomerType);
+
+    if (projectType === "signs") {
+      addLine("Sign Type", signType);
+      addLine("RAL Colour", signRalColour);
+      addLine("Illumination", isIlluminated ? "Yes" : "No");
+      addLine("Face Colour", signFaceColour);
+      addLine("Material", signMaterial);
+      addLine("Black Foamex", blackFoamex ? "Yes" : "No");
+      if (signType === "Neon Sign") {
+        addLine("Neon Style", neonStyle);
+        addLine("Neon Colour", neonColour);
+        addLine("Neon Mounting", neonMounting);
+      }
+
+      if (signType === "3D Letters Only" || signType === "3D Letters with Pan") {
+        addLine("3D Letter Type", threeDLetterType);
+        addLine("Acrylic Face Type", acrylicFaceType);
+        addLine("Acrylic Face Colour", acrylicFaceColour);
+        addLine("LED Colour", ledColour);
+
+        if (threeDLetterType === "3D Built-up Letters") {
+          addLine("Lighting Type", lightingType);
+          addLine("Return Height", returnHeight);
+          addLine("Return Colour", returnColour);
+          addLine("Rim Type", rimType);
+          addLine("Return Required", coilReturn);
+          addLine("Coil Finish", coilFinish);
+          addLine("Coil Colour", coilColour);
+        }
+      }
+    }
+
+    addLine("Quantity", String(quantity));
+    addLine("Fulfilment", deliveryMethod);
+    if (deliveryMethod === "delivery") {
+      addLine("Delivery Type", deliveryType === "self" ? "Self Delivery" : "Courier");
+    }
+    if (deliveryMethod === "installation") {
+      addLine("Installation Price", `£${installationPrice}`);
+    }
+
+    y += 4;
+    doc.setFont("helvetica", "bold");
+    doc.text("Selected Services", 14, y);
+    y += 8;
+    doc.setFont("helvetica", "normal");
+    if (selectedServices.length) {
+      selectedServices.forEach((service) => {
+        doc.text(`• ${service}`, 18, y);
+        y += 7;
+      });
+    } else {
+      doc.text("-", 18, y);
+      y += 7;
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.text("Selected Finishes", 14, y);
+    y += 8;
+    doc.setFont("helvetica", "normal");
+    if (selectedFinishes.length) {
+      selectedFinishes.forEach((finish) => {
+        doc.text(`• ${finish}`, 18, y);
+        y += 7;
+      });
+    } else {
+      doc.text("-", 18, y);
+      y += 7;
+    }
+
+    y += 4;
+    doc.setFont("helvetica", "bold");
+    doc.text("Price Breakdown", 14, y);
+    y += 8;
+    doc.setFont("helvetica", "normal");
+    doc.text(`Subtotal: £${subtotal}`, 18, y);
+    y += 7;
+    if (tradeDiscount > 0) {
+      doc.text(`Trade discount: -£${tradeDiscount}`, 18, y);
+      y += 7;
+    }
+    if (designCharge > 0) {
+      doc.text(`Design fee: £${designCharge}`, 18, y);
+      y += 7;
+    }
+    if (installationCharge > 0) {
+      doc.text(`Installation: £${installationCharge}`, 18, y);
+      y += 7;
+    }
+    if (signTypeCharge > 0) {
+      doc.text(`Sign type charge: £${signTypeCharge}`, 18, y);
+      y += 7;
+    }
+    if (illuminationCharge > 0) {
+      doc.text(`Illumination: £${illuminationCharge}`, 18, y);
+      y += 7;
+    }
+    if (threeDLetterCharge > 0) {
+      doc.text(`3D letter type charge: £${threeDLetterCharge}`, 18, y);
+      y += 7;
+    }
+    if (materialCharge > 0) {
+      doc.text(`Material: £${materialCharge}`, 18, y);
+      y += 7;
+    }
+    if (foamexCharge > 0) {
+      doc.text(`Black Foamex: £${foamexCharge}`, 18, y);
+      y += 7;
+    }
+    doc.text(`Delivery: £${deliveryCharge}`, 18, y);
+    y += 10;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text(`Estimated Total: £${estimatedPrice}`, 14, y);
+    y += 12;
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      "This quote is an estimate and may change depending on final artwork, measurements, materials, and installation requirements.",
+      14,
+      y,
+      { maxWidth: 180 }
+    );
+
+    const safeName = (customerName || "customer")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-");
+    doc.save(`quote-${safeName}.pdf`);
+  };
+
+  const sendEmail = async () => {
+    const formData = {
+      customerName,
+      companyName,
+      email,
+      phone,
+      projectType,
+      signType,
+      quantity,
+      estimatedPrice,
+    };
+
+    try {
+      await fetch("https://formspree.io/f/your-form-id", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      alert("Enquiry sent successfully!");
+    } catch (error) {
+      alert("Error sending enquiry");
+    }
+  };
+
+  const toggleClass = (active: boolean) =>
+    `rounded-xl border px-5 py-3 font-medium transition ${
+      active ? "bg-black text-white border-black" : "bg-white text-slate-900 border-slate-300"
+    }`;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <section className="border-b bg-white">
+        <div className="mx-auto max-w-7xl px-6 py-16">
+          <h1 className="mb-4 text-4xl font-bold">Signs & Printing Inquiry</h1>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-16">
+        <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
+          <div className="rounded-2xl border bg-white p-8">
+            <form className="space-y-10" onSubmit={(e) => {
+              e.preventDefault();
+              sendEmail();
+            }}>
+              <div>
+                <h2 className="mb-4 text-xl font-bold">Customer Information</h2>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <input className="rounded-xl border p-3" placeholder="Full Name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                  <input className="rounded-xl border p-3" placeholder="Company Name" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                  <input className="rounded-xl border p-3" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input className="rounded-xl border p-3" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+              </div>
+
+              <div>
+                <h2 className="mb-4 text-xl font-bold">Project Type</h2>
+                <div className="flex gap-4">
+                  <button type="button" className={toggleClass(projectType === "printing")} onClick={() => handleProjectTypeChange("printing")}>
+                    Printing
+                  </button>
+                  <button type="button" className={toggleClass(projectType === "signs")} onClick={() => handleProjectTypeChange("signs")}>
+                    Signs
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <h2 className="mb-4 text-xl font-bold">Customer Type</h2>
+                <select
+                  value={activeCustomerType}
+                  onChange={(e) =>
+                    projectType === "printing"
+                      ? setPrintCustomerType(e.target.value)
+                      : setSignCustomerType(e.target.value)
+                  }
+                  className="w-full rounded-xl border p-3"
+                >
+                  <option value="direct">Direct</option>
+                  <option value="trade">Trade</option>
+                </select>
+              </div>
+
+              {projectType === "signs" && (
+                <div className="space-y-5">
+                  <div>
+                    <h2 className="mb-4 text-xl font-bold">Type of Sign</h2>
+                    <div className="flex flex-wrap gap-4">
+                      {["Aluminum Box Sign", "Pan Sign", "3D Letters Only", "3D Letters with Pan", "Neon Sign"].map((type) => (
+                        <button key={type} type="button" onClick={() => setSignType(type)} className={toggleClass(signType === type)}>
+                          {type}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <input className="rounded-xl border p-3" placeholder="Face Colour" value={signFaceColour} onChange={(e) => setSignFaceColour(e.target.value)} />
+                    <input className="rounded-xl border p-3" placeholder="RAL Colour" value={signRalColour} onChange={(e) => setSignRalColour(e.target.value)} />
+                    <select className="rounded-xl border p-3" value={signMaterial} onChange={(e) => setSignMaterial(e.target.value)}>
+                      <option value="">Select Material</option>
+                      <option>Foamex</option>
+                      <option>Dibond</option>
+                      <option>Acrylic</option>
+                      <option>Aluminium</option>
+                      <option>PVC</option>
+                    </select>
+                  </div>
+
+                  {signType !== "Neon Sign" && (
+                  <label className="flex items-center gap-3 rounded-2xl border bg-slate-50 p-4 font-medium">
+                    <input type="checkbox" checked={isIlluminated} onChange={(e) => setIsIlluminated(e.target.checked)} />
+                    LED / Illuminated Sign
+                  </label>
+                )}
+
+                {signType === "Neon Sign" && (
+                  <label className="flex items-center gap-3 rounded-2xl border bg-slate-50 p-4 font-medium">
+                    <input type="checkbox" />
+                    Clear Acrylic Backing
+                  </label>
+                )}
+
+                  <label className="flex items-center gap-3 rounded-2xl border bg-slate-50 p-4 font-medium">
+                    <input type="checkbox" checked={blackFoamex} onChange={(e) => setBlackFoamex(e.target.checked)} />
+                    Black Foamex
+                  </label>
+
+                  {signType === "Neon Sign" && (
+                    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
+                      <div>
+                        <h3 className="mb-4 text-lg font-bold">Neon Options</h3>
+                        <div className="flex flex-wrap gap-4">
+                          {["Flex Neon", "LED Neon Box"].map((type) => (
+                            <button key={type} type="button" onClick={() => setNeonStyle(type)} className={toggleClass(neonStyle === type)}>
+                              {type}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <input className="rounded-xl border p-3" placeholder="Neon Colour" value={neonColour} onChange={(e) => setNeonColour(e.target.value)} />
+                        <select className="rounded-xl border p-3" value={neonMounting} onChange={(e) => setNeonMounting(e.target.value)}>
+                          <option value="">Mounting Style</option>
+                          <option>Acrylic Backing</option>
+                          <option>Stand-off Fixing</option>
+                          <option>Wall Mounted</option>
+                          <option>Hanging</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {(signType === "3D Letters Only" || signType === "3D Letters with Pan") && (
+                    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
+                      <div>
+                        <h3 className="mb-4 text-lg font-bold">3D Letter Options</h3>
+                        <div className="flex flex-wrap gap-4">
+                          {[
+                            "3D Letters with Light",
+                            "3D Letters without Light",
+                            "Flat Cut Letters",
+                            "3D Built-up Letters",
+                          ].map((type) => (
+                            <button key={type} type="button" onClick={() => setThreeDLetterType(type)} className={toggleClass(threeDLetterType === type)}>
+                              {type}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 md:grid-cols-3">
+                        <select className="w-full rounded-xl border p-3" value={acrylicFaceType} onChange={(e) => setAcrylicFaceType(e.target.value)}>
+                          <option value="">Acrylic Face Type</option>
+                          <option>Opal</option>
+                          <option>Clear</option>
+                          <option>Translucent</option>
+                        </select>
+                        <input className="w-full rounded-xl border p-3" placeholder="Acrylic Face Colour" value={acrylicFaceColour} onChange={(e) => setAcrylicFaceColour(e.target.value)} />
+                        <select className="w-full rounded-xl border p-3" value={ledColour} onChange={(e) => setLedColour(e.target.value)}>
+                          <option value="">LED Colour</option>
+                          <option>White</option>
+                          <option>Warm White</option>
+                          <option>Cool White</option>
+                          <option>RGB</option>
+                          <option>Blue</option>
+                          <option>Red</option>
+                          <option>Green</option>
+                        </select>
+                      </div>
+
+                      {threeDLetterType === "3D Built-up Letters" && (
+                        <div className="space-y-4">
+                          <div>
+                            <label className="mb-2 block text-sm font-medium text-slate-700">Lighting Type</label>
+                            <div className="flex flex-wrap gap-3">
+                              {["Face Lit", "Back Lit", "Face & Back Lit"].map((type) => (
+                                <button key={type} type="button" onClick={() => setLightingType(type)} className={toggleClass(lightingType === type)}>
+                                  {type}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid gap-4 md:grid-cols-3">
+                            <input className="rounded-xl border p-3" placeholder="Return Height" value={returnHeight} onChange={(e) => setReturnHeight(e.target.value)} />
+                            <input className="rounded-xl border p-3" placeholder="Return Colour" value={returnColour} onChange={(e) => setReturnColour(e.target.value)} />
+                            <div className="flex gap-2">
+                              {["Rim", "Rimless"].map((type) => (
+                                <button key={type} type="button" onClick={() => setRimType(type)} className={`flex-1 ${toggleClass(rimType === type)}`}>
+                                  {type}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="grid gap-4 md:grid-cols-3">
+                            <input className="rounded-xl border p-3" placeholder="Return Required (e.g. 50mm)" value={coilReturn} onChange={(e) => setCoilReturn(e.target.value)} />
+                            <select className="rounded-xl border p-3" value={coilFinish} onChange={(e) => setCoilFinish(e.target.value)}>
+                              <option value="">Select Coil Finish</option>
+                              <option>Brushed</option>
+                              <option>Polished</option>
+                              <option>Painted</option>
+                              <option>Powder Coated</option>
+                              <option>Mirror</option>
+                              <option>Satin</option>
+                            </select>
+                            <input className="rounded-xl border p-3" placeholder="Coil Colour" value={coilColour} onChange={(e) => setCoilColour(e.target.value)} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!(projectType === "signs" && signType === "Neon Sign") && (
+                <div>
+                  <h2 className="mb-4 text-xl font-bold">Services</h2>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {activeServices.map((service) => (
+                      <label key={service} className="flex items-center gap-3 rounded-xl border p-3">
+                        <input type="checkbox" checked={selectedServices.includes(service)} onChange={() => toggleSelection(service, selectedServices, setSelectedServices)} />
+                        <span>{service}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <h2 className="mb-4 text-xl font-bold">Finishing Options</h2>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {activeFinishes.map((finish) => (
+                    <label key={finish} className="flex items-center gap-3 rounded-xl border p-3">
+                      <input type="checkbox" checked={selectedFinishes.includes(finish)} onChange={() => toggleSelection(finish, selectedFinishes, setSelectedFinishes)} />
+                      <span>{finish}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h2 className="mb-4 text-xl font-bold">Project Details</h2>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <input className="rounded-xl border p-3" type="number" min="1" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} placeholder="Quantity" />
+                </div>
+              </div>
+
+              {projectType === "printing" && (
+                <div className="space-y-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5">
+                  <h3 className="font-bold">Upload Artwork</h3>
+                  <input type="file" multiple accept=".pdf,.ai,.eps,.png,.jpg" onChange={handlePrintUpload} />
+                  {printFiles.map((f, i) => (
+                    <p key={i} className="text-sm text-slate-600">{f.name}</p>
+                  ))}
+                  <label className="flex items-center gap-3">
+                    <input type="checkbox" checked={designHelp} onChange={(e) => setDesignHelp(e.target.checked)} />
+                    Need design help (+£30)
+                  </label>
+                </div>
+              )}
+
+              {projectType === "signs" && (
+                <div className="space-y-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5">
+                  <h3 className="font-bold">Upload Sign Images</h3>
+                  <input type="file" multiple accept="image/*" onChange={handleSignImageUpload} />
+                  {signImages.map((f, i) => (
+                    <p key={i} className="text-sm text-slate-600">{f.name}</p>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-4 rounded-2xl border bg-white p-5">
+                <h3 className="mb-1 font-bold">Fulfilment Options</h3>
+                <div className="flex flex-wrap gap-4">
+                  <button type="button" onClick={() => setDeliveryMethod("collection")} className={toggleClass(deliveryMethod === "collection")}>
+                    🏪 Collection
+                  </button>
+                  <button type="button" onClick={() => setDeliveryMethod("delivery")} className={toggleClass(deliveryMethod === "delivery")}>
+                    🚚 Delivery
+                  </button>
+                  {projectType === "signs" && (
+                    <button type="button" onClick={() => setDeliveryMethod("installation")} className={toggleClass(deliveryMethod === "installation")}>
+                      🛠 Installation
+                    </button>
+                  )}
+                </div>
+
+                {deliveryMethod === "delivery" && (
+                  <div className="rounded-xl border p-4">
+                    <h4 className="mb-3 font-medium">Delivery Type</h4>
+                    <div className="flex flex-wrap gap-4">
+                      <button type="button" onClick={() => setDeliveryType("self")} className={toggleClass(deliveryType === "self")}>
+                        🚚 Self Delivery
+                      </button>
+                      <button type="button" onClick={() => setDeliveryType("courier")} className={toggleClass(deliveryType === "courier")}>
+                        📦 Courier
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {projectType === "signs" && deliveryMethod === "installation" && (
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">Installation Price (£)</label>
+                    <input type="number" min="0" value={installationPrice} onChange={(e) => setInstallationPrice(Number(e.target.value))} className="w-full rounded-xl border p-3" placeholder="Enter installation price" />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-4">
+                <button type="submit" className="rounded-xl bg-black px-6 py-3 text-white">Submit</button>
+                <button type="button" onClick={generatePdfQuote} className="rounded-xl border border-black px-6 py-3 font-medium">
+                  Generate PDF Quote
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className="h-fit rounded-2xl border bg-white p-6">
+            <h2 className="text-xl font-bold">Estimate</h2>
+            <p className="mt-3 text-4xl font-bold">£{estimatedPrice}</p>
+            {activeCustomerType === "trade" && <p className="mt-2 text-sm text-emerald-700">Trade discount applied</p>}
+            {projectType === "signs" && signType && <p className="mt-2 text-sm text-slate-600">Sign type: {signType}</p>}
+            {projectType === "signs" && signType === "Neon Sign" && neonStyle && <p className="mt-2 text-sm text-slate-600">Neon style: {neonStyle}</p>}
+            {projectType === "signs" && threeDLetterType && <p className="mt-2 text-sm text-slate-600">3D letter type: {threeDLetterType}</p>}
+            {projectType === "signs" && isIlluminated && <p className="mt-2 text-sm text-slate-600">Illumination included</p>}
+            {designHelp && <p className="mt-2 text-sm text-slate-600">Design fee included</p>}
+            {deliveryMethod === "delivery" && <p className="mt-2 text-sm text-slate-600">Delivery type: {deliveryType === "self" ? "Self Delivery" : "Courier"}</p>}
+            {deliveryMethod === "installation" && <p className="mt-2 text-sm text-slate-600">Installation included</p>}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
